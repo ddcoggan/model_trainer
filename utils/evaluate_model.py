@@ -22,13 +22,13 @@ import copy
 import json
 from torch.optim.swa_utils import AveragedModel, SWALR, update_bn
 from utils.accuracy import accuracy
-from utils.select_outputs_targets import select_outputs_targets
+from utils.calculate_loss import calculate_loss
 from utils.AverageMeter import AverageMeter
 from utils.cutmix import cutmix
 from utils.plot_performance import plot_performance
 from utils.save_images import save_image_batch
 from utils.get_loaders import get_loaders
-from utils.get_criterion import get_criterion
+from utils.get_criteria import get_criteria
 from utils.get_model import get_model
 from utils.load_params import load_params
 
@@ -43,7 +43,7 @@ def evaluate_model(args, verbose=False):
 
     # loss functions and performance metrics
     # send criteria to device before constructing optimizer
-    criterion, metrics = get_criterion(args.criterion)
+    criterion, metrics = get_criteria(args.criterion)
     criterion.to(device)
 
     # image processing
@@ -140,7 +140,7 @@ def evaluate_model(args, verbose=False):
                                     dtype=torch.float16, enabled=args.amp):
 
                     outputs = model(inputs)  # pass through model
-                    outputs, targets = select_outputs_targets(
+                    outputs, targets = calculate_loss(
                         outputs, targets, args)  # select outputs and targets
                     loss = criterion(outputs, targets)   # get loss
 

@@ -102,8 +102,17 @@ checkpoint
 random parameters, '0' starts from a saved initialization ('000.pt').
 
 criterion
-: string specifying loss function as named in pytorch, e.g. `"CrossEntropyLoss"` 
+: string or list thereof specifying loss function as named in pytorch, e.g. `"CrossEntropyLoss"` 
 or, for SimCLR, use `"SimCLRLoss"`.
+
+criterion_layers
+: list of layers to apply each criterion to, must match the order in 'criterion'. Outputs automatically returned by 
+the model (usually the final layer) should be specified as 'output'. If only applying loss to these outputs, do not 
+include this item in the config.
+
+criterion_views
+: list of views to apply each criterion to, must match the order in 'criterion'. This allows each loss function to be applied to a unique subset of input views, e.g., applying CrossEntropyLoss to one view
+ and SimCLR loss across two views.
 
 finetune
 : boolean determining whether to begin training from a pretrained model.

@@ -24,13 +24,12 @@ import multiprocessing as mp
 from torch.optim.swa_utils import AveragedModel, SWALR, update_bn
 
 from utils.accuracy import accuracy
-from utils.select_outputs_targets import select_outputs_targets
+from utils.calculate_loss import calculate_loss
 from utils.AverageMeter import AverageMeter
-from utils.cutmix import cutmix
 from utils.plot_performance import plot_performance
 from utils.save_images import save_image_batch
 from utils.get_loaders import get_loaders
-from utils.get_criterion import get_criterion
+from utils.get_criteria import get_criteria
 from utils.get_model import get_model
 from utils.load_params import load_params
 
@@ -41,15 +40,15 @@ def optimize_model(args, verbose=False):
 
     # configure hardware
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    num_workers = torch.cuda.device_count() * 8
+    num_workers = torch.cuda.device_count() * 16
 
     # loss functions and performance metrics
     # send criteria to device before constructing optimizer
-    criterion, metrics = get_criterion(args.criterion)
+    criteria, metrics = get_criteria(args.criteria)
     if args.cutmix or args.mixup:
         metrics.remove('acc1')
         metrics.remove('acc5')
-    criterion.to(device)
+    [i.to(device) for i in criteria]
     performance_path = f'{args.model_dir}/performance.csv'
     if op.isfile(performance_path):
         performance = pd.read_csv(open(performance_path, 'r+'))
@@ -150,8 +149,6 @@ def optimize_model(args, verbose=False):
                     f'{batch_time} | {train_eval.ljust(5)} | epoch'
                     f' {epoch + 1}/{args.num_epochs}')
 
-                if batch == 589:
-                    print('sdf')
                 # copy over all utilities for reproducibility and save sample inputs
                 if epoch == 0 and batch == 1 and train_eval == 'train':
                     save_image_batch(inputs, num_views=args.num_views,
@@ -159,7 +156,7 @@ def optimize_model(args, verbose=False):
                     shutil.copytree('utils', f'{args.model_dir}/utils')
 
                 # flatten inputs for SimCLR
-                if args.criterion == 'SimCLRLoss':
+                if 'SimCLRLoss' in args.criteria:
                     assert len(inputs.shape) == 5, ('SimCLRLoss requires '
                         'inputs with shape [batch, num_views, C, H, W]')
                     inputs = inputs.flatten(start_dim=0, end_dim=1)
@@ -173,21 +170,37 @@ def optimize_model(args, verbose=False):
                 with torch.autocast(device_type=device.type,
                                     dtype=torch.float16, enabled=args.amp):
 
-                    outputs = model(inputs)  # pass through model
-                    outputs, targets = select_outputs_targets(
-                        outputs, targets, args)  # select outputs and targets
-                    loss = criterion(outputs, targets)   # get loss
+                    # special handling for multi-layer loss
+                    if (hasattr(args, 'criteria_args') and 'layers' in args.criteria_args):
+                        layers = args.criteria_args['layers']
+                        outputs = {}
 
-                    # classification accuracy
-                    if 'acc1' in metrics:
-                        acc1, acc5 = [x.detach().cpu().item() for x in
-                                      accuracy(outputs, targets, (1, 5))]
-                        performance_tracker['acc1'].update(acc1)
-                        performance_tracker['acc5'].update(acc5)
+                        # define forward hook
+                        def get_activation(layer):
+                            def hook(model, input, output):
+                                outputs[layer] = output
+                            return hook
 
-                    # add final loss value to performance tracker
-                    loss_value = loss.clone().detach().cpu().numpy()
-                    performance_tracker[args.criterion].update(loss_value)
+                        # register forward hook if not already registered
+                        for layer in [i for i in layers if i != 'output']:
+                            layer_path = layer.split('.')
+                            module = model
+                            for l in layer_path:
+                                module = module[int(l)] if l.isnumeric() else getattr(module, l)
+                            if not len(module.__dict__['_forward_hooks']):
+                                module.register_forward_hook(get_activation(layer))
+
+                        # forward pass, adding final layer outputs to dict
+                        outputs['output'] = model(inputs)
+
+                    else:
+
+                        # standard forward pass
+                        outputs = model(inputs)
+
+                    # calculate loss and task performance
+                    loss = calculate_loss(
+                        outputs, targets, criteria, args, performance_tracker)
 
                 # update model
                 if train_eval == 'train':

@@ -29,11 +29,11 @@ def dict_torch_to_numpy(obj):
 
 
 @torch.no_grad()
-def get_activations(model=None, architecture=None, image_dir=None, inputs=None,
+def get_activations(model=None, architecture=None, inputs=None,
                     num_workers=2, batch_size=32, layers=None, sampler=None,
                     norm_minibatch=False, save_input_samples=False,
                     sample_input_dir=None, transform=None, shuffle=False, 
-                    array_type='numpy'):
+                    array_type='tensor'):
 
     # hardware
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -68,10 +68,7 @@ def get_activations(model=None, architecture=None, image_dir=None, inputs=None,
     # define forward hook
     def get_activation(layer):
         def hook(model, input, output):
-            # CORnet RT outputs a list of two identical tensors
-            if architecture.startswith('cornet_rt'):
-                output = output[0]
-            activations[layer].append(output.detach().cpu())
+            activations[layer].append(output)
         return hook
 
     # register forward hook
