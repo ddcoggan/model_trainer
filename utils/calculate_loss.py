@@ -55,18 +55,18 @@ def calculate_loss(outputs, targets, criteria, args, performance_tracker):
                 .transpose(0, 1).flatten()
 
         # loss
-        if c == 0:
-            loss = criterion(select_outputs, select_targets) * weight
-        else:
-            loss += criterion(select_outputs, select_targets) * weight
+        loss = criterion(select_outputs, select_targets)
 
         # performance tracker
         loss_value = loss.clone().detach().cpu().numpy()
-        performance_tracker[args.criterion].update(loss_value)
+        performance_tracker[criterion_name].update(loss_value)
         if criterion_name == 'CrossEntropyLoss':
             acc1, acc5 = [x.detach().cpu().item() for x in
                           accuracy(select_outputs, select_targets, (1, 5))]
             performance_tracker['acc1'].update(acc1)
             performance_tracker['acc5'].update(acc5)
 
-    return loss
+        # weighted average of losses
+        losses = loss * weight if c == 0 else losses + loss * weight
+
+    return losses

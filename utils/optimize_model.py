@@ -187,20 +187,23 @@ def optimize_model(args, verbose=False):
                             module = model
                             for l in layer_path:
                                 module = module[int(l)] if l.isnumeric() else getattr(module, l)
-                            if not len(module.__dict__['_forward_hooks']):
-                                module.register_forward_hook(get_activation(layer))
+                            #if not len(module.__dict__['_forward_hooks']):
+                            hook = module.register_forward_hook(get_activation(layer))
 
                         # forward pass, adding final layer outputs to dict
                         outputs['output'] = model(inputs)
+
+                        # remove hook
+                        hook.remove()
 
                     else:
 
                         # standard forward pass
                         outputs = model(inputs)
 
-                    # calculate loss and task performance
-                    loss = calculate_loss(
-                        outputs, targets, criteria, args, performance_tracker)
+                # calculate loss and task performance
+                loss = calculate_loss(
+                    outputs, targets, criteria, args, performance_tracker)
 
                 # update model
                 if train_eval == 'train':

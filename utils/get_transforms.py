@@ -85,12 +85,12 @@ def get_transforms(args):
 
         # contrastive learning transforms
         if 'contrastive' in args.transform_type:
-            transform_train.extend([
+            transform_train.append(
                 transforms.RandomApply([transforms.ColorJitter(
                     brightness=0.8, contrast=0.8, saturation=0.8, hue=0.2)],
-                    p=0.8),
-                transforms.RandomGrayscale(p=0.2),
-            ])
+                    p=0.8))
+            gs = 1 if 'gray' in args.transform_type else 0.2
+            transform_train.append(transforms.RandomGrayscale(p=gs))
             if 'no-blur' not in args.transform_type:
                 transform_train.append(
                     transforms.GaussianBlur(kernel_size=23, sigma=(0.1, 2.0)))
