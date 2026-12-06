@@ -78,7 +78,7 @@ def optimize_model(args, verbose=False):
         scheduler = torch.optim.lr_scheduler.SequentialLR(
             optimizer, schedulers=[warmup_scheduler, scheduler], 
             milestones=[args.warmup_scheduler_args['total_iters']])
-    scaler = torch.cuda.amp.GradScaler(enabled=args.amp)  # mixed precision
+    scaler = torch.amp.GradScaler(device, enabled=args.amp)  # mixed precision
 
     # find checkpoint params
     if args.finetune and args.checkpoint == -1:
@@ -160,9 +160,11 @@ def optimize_model(args, verbose=False):
                     assert len(inputs.shape) == 5, ('SimCLRLoss requires '
                         'inputs with shape [batch, num_views, C, H, W]')
                     inputs = inputs.flatten(start_dim=0, end_dim=1)
+                    non_blocking = True
+                else:
+                    non_blocking = False
 
-                # put inputs on device
-                non_blocking = 'SimCLRLoss' in metrics
+                # put inputs and targets on device
                 inputs = inputs.to(device, non_blocking=non_blocking)
                 targets = targets.to(device, non_blocking=non_blocking)
 

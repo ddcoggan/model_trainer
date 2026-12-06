@@ -19,27 +19,42 @@ class Blur:
     If both sigmas and probs are lists, they should be the same length
     """
 
-    def __init__(self, sigmas, probs):
+    def __init__(self, args):
         super().__init__()
-        self.sigmas = sigmas if not hasattr(sigmas, 'len') else sigmas
-        self.probs = probs
+
+        self.args = args
+        self.Blur = B = SimpleNamespace(**args.Blur)
+        self.sigmas = B.sigmas
+        self.probability = B.probability
+        self.sigma_probs = B.sigma_probs if hasattr(B, 'sigma_probs') else None
         self.blur_transforms = {sigma: transforms.GaussianBlur(
-            kernel_size=sigma*6+1, sigma=sigma) for sigma in sigmas if sigma > 0}
+            kernel_size=sigma*6+1, sigma=sigma) for sigma in B.sigmas if sigma > 0}
         self.blur_transforms[0] = lambda x: x
-        if type(probs) is list:
-            self.cum_prob = torch.cumsum(torch.tensor(probs), 0)
+
+        # sigma and probability pairings
+        if self.sigma_probs is not None:
+            assert len(B.sigma_probs) == len(B.sigmas), (
+                'If sigmas_probs is specified, it must match length of sigma list.')
+            sigma_probs = np.array(B.sigma_probs)
+            sigma_probs = sigma_probs / sigma_probs.sum() * B.probability
+            self.sigma_probs_cumsum = list(np.cumsum(sigma_probs))
+        else:
+            self.sigma_probs_cumsum = torch.linspace(0, B.probability,
+                                                   len(B.sigmas) + 1)[1:].tolist()
+        sigma_print = self.sigmas.copy()
+        sigma_cs_print = self.sigma_probs_cumsum.copy()
+        if max(B.sigmas) > 0 and B.probability < 1:
+            sigma_print.append(1.0)
+            sigma_cs_print.append(1.0)
+        print(f'sigma levels: {sigma_print}')
+        print(f'sigma probabilities (cumulative): {sigma_cs_print}')
 
     def __call__(self, image):
-        rand = torch.rand(1)
-        if hasattr(self, 'cum_prob'):
-            sigma = self.sigmas[torch.searchsorted(self.cum_prob, rand)]
-        elif rand < self.probs:
-            sigma = self.sigmas[torch.randint(len(self.sigmas), (1,))]
-        else:
-            return image
+
+        sigma = next(v for v, p in zip(self.sigmas, self.sigma_probs_cumsum) if torch.rand(1) < p)
         return self.blur_transforms[sigma](image)
 
-    """
+    """    
     # Code for viewing tensor as image
     import matplotlib.pyplot as plt
     plt.imshow(image.permute(1,2,0))
@@ -51,12 +66,9 @@ class Blur:
 
         
 if __name__ == '__main__':
+    args = {
+        "probability": 1,
+        "sigmas": [1, 2, 3, 4, 5, 6, 7, 8],
+    }
+    blur = Blur(args)
 
-    sigmas = [0, 1, 2, 3]
-    probs = 0.5
-    blur1 = Blur(sigmas, probs)
-    blur2 = blur1
-    setattr(blur2, 'sigmas', [1])
-    print(blur1.sigmas)
-    print(blur2.sigmas)
-    print('sdf')

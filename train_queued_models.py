@@ -11,8 +11,11 @@ import itertools
 from argparse import Namespace
 import json
 
-# set cuda GPU visibility
+# get user input
 gpus = input(f'Which GPU(s)? E.g., 0 or 0,1 :')
+job_id = input(f'Which job number for this GPU set? E.g., 0 :')
+
+# set cuda GPU visibility
 os.environ['CUDA_DEVICE_ORDER'] = 'PCI_BUS_ID'  # converts to nvidia-smi order
 os.environ['CUDA_VISIBLE_DEVICES'] = gpus
 
@@ -29,8 +32,6 @@ torch.autograd.set_detect_anomaly(False)
 machines = ['finn','rey','padme','leia','solo','luke','yoda', 'Chewie', 'Mando']
 machine = socket.gethostname()
 
-# job number
-job_id = input(f'Which job number for this GPU set? E.g., 0 :')
 
 def find_configs(machine, gpus, job_id):
     configs = sorted(glob.glob(f'training_queue/{machine}_gpu-{gpus}_job'

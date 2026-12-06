@@ -54,14 +54,17 @@ class BlurVideo:
         return outputs
 
 
-normalize = transforms.Normalize(mean=[0.485, 0.456, 0.406],
-                                 std=[0.229, 0.224, 0.225])
-
 
 def get_transforms(args):
 
     resize = (0.8, 1.0) if 'weak-resize' in args.transform_type else (
         0.08, 1.0)
+
+    if 'grayscale' in args.transform_type:
+        mean, std = [0.449, 0.449, 0.449], [0.226, 0.226, 0.226]
+    else:
+        mean, std = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
+    normalize = transforms.Normalize(mean=mean, std=std)
 
     transforms_train = []
     transforms_val = []
@@ -75,6 +78,10 @@ def get_transforms(args):
                 args.image_size, scale=resize, antialias=True),
             transforms.RandomHorizontalFlip(),
         ]
+
+        # add rotation before random resized crop
+        if 'rotate' in args.transform_type:
+            transform_train.insert(2, transforms.RandomRotation(10))
 
         # add occlusion immediately before random horizontal flip
         if hasattr(args, 'Occlusion') and (
@@ -90,18 +97,23 @@ def get_transforms(args):
                     brightness=0.8, contrast=0.8, saturation=0.8, hue=0.2)],
                     p=0.8))
             gs = 1 if 'gray' in args.transform_type else 0.2
-            transform_train.append(transforms.RandomGrayscale(p=gs))
+            transform_train.append(transforms.RandomGrayscale(p=0.2))
             if 'no-blur' not in args.transform_type:
                 transform_train.append(
                     transforms.GaussianBlur(kernel_size=23, sigma=(0.1, 2.0)))
 
         # add blur transform
-        if hasattr(args, 'Blur'):
-            transform_train.append(Blur(**args.Blur))
+        if hasattr(args, 'Blur') and (
+                view in args.Blur['views'] or args.num_views == 1):
+            transform_train.append(Blur(args))
 
         # add noise transform
         if hasattr(args, 'Noise'):
             transform_train.append(Noise(**args.Noise))
+
+        # add grayscale to transform
+        if 'grayscale' in args.transform_type:
+            transform_train.append(transforms.Grayscale(num_output_channels=3))
 
         # normalize
         transform_train.append(normalize)
