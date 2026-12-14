@@ -1,0 +1,52 @@
+{
+    "Blur": {
+        "probability": 1,
+        "sigmas": [
+            4,
+            2,
+            1,
+            0
+        ]
+    },
+    "amp": true,
+    "architecture": "blt",
+    "architecture_args": {
+        "model": "blt_blt",
+        "num_classes": 1000,
+        "num_layers": 4,
+        "recurrent_steps": 4
+    },
+    "batch_dependence": false,
+    "batch_size": 256,
+    "checkpoint": 0,
+    "criteria": "CrossEntropyLoss",
+    "cutmix": false,
+    "dataset": "ILSVRC2012",
+    "finetune": false,
+    "finetune_args": {},
+    "image_size": 224,
+    "loss_cycle": "uniform",
+    "mixup": false,
+    "model_dir": "/home/tonglab/david/models/blt/blt_l4_r4_blurry_to_clear",
+    "num_epochs": 100,
+    "num_views": 1,
+    "num_workers": 1,
+    "optimizer": "AdamW",
+    "optimizer_args": {
+        "lr": 0.001,
+        "weight_decay": 0.01
+    },
+    "primary_metric": "acc1",
+    "randomerase": false,
+    "save_interval": null,
+    "scheduler": "ReduceLROnPlateau",
+    "scheduler_args": {
+        "factor": 0.1,
+        "mode": "max",
+        "patience": 8
+    },
+    "swa": null,
+    "transform_type": "default",
+    "video": true,
+    "view_dependence": false
+}

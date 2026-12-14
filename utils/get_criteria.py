@@ -7,9 +7,8 @@ def get_criteria(criteria_names):
     if type(criteria_names) == str:
         criteria_names = [criteria_names]
 
+    # loss metrics
     for c in criteria_names:
-
-        # loss function
         if hasattr(nn, c):
             criteria.append(getattr(nn, c)())
         elif c == 'SimCLRLoss':
@@ -17,11 +16,11 @@ def get_criteria(criteria_names):
             criteria.append(SimCLRLoss())
         else:
             Exception(f'loss function {c} not recognized')
-
-        # non-loss metrics
         metrics.append(c)
-        if 'CrossEntropyLoss' in criteria_names:
-            metrics.extend(['acc1', 'acc5'])
+
+    # non-loss metrics
+    if 'CrossEntropyLoss' in criteria_names:
+        metrics.extend(['acc1', 'acc5'])
     
     return criteria, metrics
 

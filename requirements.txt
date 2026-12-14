@@ -1,3 +1,4 @@
+antialiased-cnns==0.3
 certifi==2023.7.22
 charset-normalizer==3.3.2
 cloudpickle==3.0.0
@@ -6,6 +7,7 @@ cycler==0.12.1
 filelock==3.13.1
 fonttools==4.45.0
 fsspec==2023.10.0
+idna==3.4
 Jinja2==3.1.6
 kiwisolver==1.4.9
 MarkupSafe==3.0.3
@@ -31,10 +33,12 @@ nvidia-nvshmem-cu12==3.3.20
 nvidia-nvtx-cu12==12.8.90
 packaging==25.0
 pandas==2.3.3
+pandas-stubs==2.1.4.231227
 Pillow==10.1.0
 pyparsing==3.2.5
 python-dateutil==2.9.0.post0
 pytz==2025.2
+requests==2.31.0
 scipy==1.16.3
 six==1.16.0
 sympy==1.14.0
@@ -44,5 +48,7 @@ torchinfo==1.8.0
 torchvision==0.24.1
 tqdm==4.67.1
 triton==3.5.1
+types-pytz==2026.5.0.20261006
 typing_extensions==4.15.0
 tzdata==2025.2
+urllib3==2.1.0

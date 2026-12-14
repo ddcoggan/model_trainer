@@ -12,17 +12,17 @@ from torchvision import models
 def get_model(architecture, kwargs):
 
 	if architecture in models.list_models():
+		return getattr(models, architecture)(**kwargs)
+
+	if architecture == 'blt':
+		return getattr(zoo, architecture)(SimpleNamespace(**kwargs))
+
+	try:
+		model = getattr(zoo, architecture)(**kwargs)
+	except:
 		try:
-			model = getattr(models, architecture)(**kwargs)
+			model = getattr(zoo, architecture)(kwargs)
 		except:
 			ValueError('kwargs not accepted for this model')
-	else:
-		try:
-			model = getattr(zoo, architecture)(**kwargs)
-		except:
-			try:
-				model = getattr(zoo, architecture)(kwargs)
-			except:
-				ValueError('kwargs not accepted for this model')
 
 	return model

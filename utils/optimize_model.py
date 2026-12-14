@@ -137,7 +137,7 @@ def optimize_model(args, verbose=False):
 
         model.train() if train_eval == 'train' else model.eval()
         performance_tracker = {metric: AverageMeter() for metric in metrics}
-        step = (epoch + int(train_eval == 'eval')) * len(loader_train)
+        previous_steps = (epoch + int(train_eval == 'eval')) * len(loader_train)
 
         # loop through batches
         with tqdm(loader, unit=f"batch({args.batch_size})") as tepoch:
@@ -189,7 +189,6 @@ def optimize_model(args, verbose=False):
                             module = model
                             for l in layer_path:
                                 module = module[int(l)] if l.isnumeric() else getattr(module, l)
-                            #if not len(module.__dict__['_forward_hooks']):
                             hook = module.register_forward_hook(get_activation(layer))
 
                         # forward pass, adding final layer outputs to dict
@@ -213,7 +212,6 @@ def optimize_model(args, verbose=False):
                     scaler.step(optimizer)
                     scaler.update()
                     optimizer.zero_grad(set_to_none=True)
-                    step += 1
                     lr = optimizer.param_groups[0]['lr']
                 else:
                     lr = 0
@@ -226,6 +224,7 @@ def optimize_model(args, verbose=False):
 
                 # every n training steps and at end of eval epoch,
                 # update performance, reset tracker batches, plot
+                step = previous_steps + batch if train_eval == 'train' else previous_steps
                 if (train_eval == 'train' and step % 1024 == 0) or (
                         train_eval == 'eval' and batch == len(loader) - 1):
                     performance_batches = pd.DataFrame(dict(

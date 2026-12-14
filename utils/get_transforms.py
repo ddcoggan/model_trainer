@@ -104,7 +104,7 @@ def get_transforms(args):
 
         # add blur transform
         if hasattr(args, 'Blur') and (
-                view in args.Blur['views'] or args.num_views == 1):
+                args.num_views == 1 or view in args.Blur['views']):
             transform_train.append(Blur(args))
 
         # add noise transform

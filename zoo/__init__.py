@@ -1,6 +1,7 @@
+import os
 import os.path as op
 import sys
-from types import SimpleNamespace
+import socket
 
 from .cornet_r import CORnet_R as cornet_r
 from .cornet_rt import CORnet_RT as cornet_rt
@@ -62,19 +63,28 @@ from .alexnet_V1 import AlexNet as alexnet_V1
 #from . import video
 #from . import quantization
 
-if op.isdir(op.expanduser('~/data/repos')):
-    sys.path.append(op.expanduser('~/data/repos/PredNet_pytorch'))
+machine = socket.gethostname()
+if machine in ['Mando', 'Chewie', 'luke', 'leia', 'padme', 'finn']:
+    REPO_DIR = op.expanduser('~/david/repos')
+else:
+    REPO_DIR = op.expanduser('~/data/repos')
+
+if op.isdir(f'{REPO_DIR}/PredNet_pytorch'):
+    sys.path.append(f'{REPO_DIR}/PredNet_pytorch')
     from prednet import PredNet as prednet
 
-    sys.path.append(op.expanduser('~/data/repos/pix2pix/gan'))
+if op.isdir(f'{REPO_DIR}/pix2pix'):
+    sys.path.append(f'{REPO_DIR}/pix2pix/gan')
     from generator import UnetGenerator as pix2pix
 
-    sys.path.append(op.expanduser('~/data/repos/BLT_recurrent_models'))
+if op.isdir(f'{REPO_DIR}/BLT_recurrent_models'):
+    sys.path.append(f'{REPO_DIR}/BLT_recurrent_models')
     from models.build_model import build_model as blt
 
-    sys.path.append(op.expanduser('~/data/repos/pytorch_hmax'))
+if op.isdir(f'{REPO_DIR}/pytorch_hmax'):
+    sys.path.append(f'{REPO_DIR}/pytorch_hmax')
     from hmax import HMAX
-    hmax = lambda: HMAX.HMAX(sys.path.append(op.expanduser('~/data/repos/pytorch_hmax'
-                          '/universal_patch_set.mat')))
+    hmax = lambda: HMAX.HMAX(sys.path.append(f'{REPO_DIR}/pytorch_hmax'
+                          '/universal_patch_set.mat'))
 
 
